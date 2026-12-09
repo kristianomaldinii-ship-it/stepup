@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payment · StepUp Shoes</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="hdr"></div>
+<main class="wrap"><h1 class="pg">Payment</h1><div id="st"></div><div id="app"></div></main>
+<script src="js/app.js"></script>
+<script>
+header('Shoes'); $('#st').innerHTML = steps(3);
+const oid = new URLSearchParams(location.search).get('order') || D.cur;
+const o = D.orders.find(x => x.id == oid);
+if (!o || !o.open) location.replace('cart.html');
+else {
+  const METHODS = [['Bank Transfer', 'BCA, Mandiri, BNI virtual account'], ['E-Wallet', 'GoPay, OVO, DANA'], ['Credit / Debit Card', 'Visa, Mastercard'], ['Cash on Delivery', 'Pay when the courier arrives']];
+  const ship = o.total - o.items.reduce((a, c) => a + c.qty * shoeBy(c.sid).price, 0);
+  const sub = o.total - ship, n = o.items.reduce((a, c) => a + c.qty, 0);
+  let mi = 0;
+  const due = new Date(Date.now() + 864e5);
+  const va = '8077 ' + String(o.id * 7919).padStart(4, '0').slice(-4) + ' 3456 7890';
+  const info = [
+    () => `<div class="va"><small class="mut" style="font-weight:800;letter-spacing:.05em">BCA VIRTUAL ACCOUNT</small><b>${va}</b><span class="mut">Pay before ${DATE(due)}, 19:30 WIB · Auto-verified after payment</span></div>`,
+    () => `<div class="va"><small class="mut" style="font-weight:800;letter-spacing:.05em">E-WALLET</small><b>Scan the QR in your app</b><span class="mut">A payment request is sent to your phone after you press Pay Now.</span></div>`,
+    () => `<div class="va"><small class="mut" style="font-weight:800;letter-spacing:.05em">CARD PAYMENT</small><div class="row2" style="margin:10px 0 0"><input class="f" placeholder="Card number" inputmode="numeric" aria-label="Card number"><input class="f" placeholder="MM/YY" aria-label="Expiry"></div></div>`,
+    () => `<div class="va"><small class="mut" style="font-weight:800;letter-spacing:.05em">CASH ON DELIVERY</small><b>${rp(o.total)}</b><span class="mut">Prepare the exact amount for the courier. Payment is verified by admin after delivery.</span></div>`
+  ];
+  $('#app').innerHTML = `<div class="two w"><div class="card"><h3 class="mb">Select payment method</h3><div id="ms"></div><div id="inf"></div></div>
+  <aside class="card sum"><h3>Pay for order</h3><p class="mut" style="margin:4px 0 14px">Order #ORD-${String(o.id).padStart(4, '0')} · ${n} items</p>
+    <div class="ln"><span>Subtotal</span><b>${rp(sub)}</b></div><div class="ln"><span>Shipping</span><b>${rp(ship)}</b></div><div class="ln"><span>Method</span><b id="mm"></b></div>
+    <div class="tot"><span>Amount</span><span>${rp(o.total)}</span></div>
+    <button class="btn pri full" id="pay" style="padding:16px">Pay Now</button><p class="mut" style="text-align:center;font-size:13px;margin:12px 0 0" id="note"></p></aside></div>`;
+  window.pm = i => { mi = i; draw(); };
+  function draw() {
+    $('#ms').innerHTML = METHODS.map((m, i) => `<div class="opt ${i === mi ? 'on' : ''}" role="radio" aria-checked="${i === mi}" tabindex="0" onclick="pm(${i})"><i></i><div><b>${m[0]}</b><small>${m[1]}</small></div></div>`).join('');
+    $('#inf').innerHTML = info[mi](); $('#mm').textContent = METHODS[mi][0];
+    $('#note').textContent = mi === 3 ? 'Your order is confirmed and paid on delivery.' : 'Your payment is verified automatically.';
+  }
+  $('#pay').onclick = () => {
+    const cod = mi === 3;
+    D.payments.unshift({ id: nextId(D.payments, 31), oid: o.id, method: METHODS[mi][0], amount: o.total, date: DATE(), status: cod ? 'Pending' : 'Verified' });
+    if (!cod) o.items.forEach(c => { const s = shoeBy(c.sid); s.stock = Math.max(0, s.stock - c.qty); });
+    const sid = nextId(D.ships, 21), cu = o.courier.split(' ')[0];
+    D.ships.unshift({ id: sid, oid: o.id, address: o.address, courier: cu, tracking: cu.toUpperCase().replace(/\W/g, '') + String(Math.floor(Math.random() * 9e9) + 1e9), status: 'Waiting', date: DATE() });
+    Object.assign(o, { method: METHODS[mi][0], status: cod ? 'Pending' : 'Paid', open: false });
+    D.cart = []; D.cur = o.id; save();
+    location.href = 'receipt.html?order=' + o.id;
+  };
+  draw();
+}
+</script>
+</body>
+</html>

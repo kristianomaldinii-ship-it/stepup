@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home · StepUp Shoes</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="hdr"></div>
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="tag">STEPUP PERFORMANCE · 2026</span>
+      <h1>FIND YOUR<br>FAST.</h1>
+      <p>Everyday icons. Race-day energy.<br>Find the pair that moves you forward.</p>
+      <div class="hero-actions"><a class="btn dark" href="shoes.html">Shop all shoes <span aria-hidden="true">→</span></a><a class="hero-secondary" href="shoes.html?category=Running">Explore running</a></div>
+    </div>
+    <div class="hero-visual"><span class="hero-index">01 / STEPUP RUNNING</span><div class="hero-orbit"></div><div class="hero-shoe" id="heroimg"></div><span class="hero-note">BUILT TO MOVE<br>MADE TO LAST</span><span class="hero-number">S / 01</span></div>
+  </section>
+  <div class="campaign-ticker" aria-label="StepUp collection highlights"><span>MOVE WITH PURPOSE</span><i>✳</i><span>FIND YOUR PACE</span><i>✳</i><span>TAKE THE LONG WAY</span><i>✳</i><span>MOVE WITH PURPOSE</span></div>
+  <div class="sec"><div><p class="eyebrow">THE LATEST</p><h2>Featured shoes</h2></div><div class="chips" id="cats"></div></div>
+  <div class="grid g4" id="feat"></div>
+  <section class="bottom-cta"><p class="eyebrow">NO FINISH LINE</p><h2>Your next move<br>starts here.</h2><a class="btn dark" href="shoes.html">Find your pair <span aria-hidden="true">→</span></a></section>
+  <footer class="store-footer"><a class="logo" href="index.html"><i aria-hidden="true"><svg viewBox="0 0 32 24"><path d="M3 19h6v-6H3zm10 0h6V8h-6zm10 0h6V3h-6z"/></svg></i><span>STEPUP</span></a><div><a href="shoes.html">Shop shoes</a><a href="register.html">Join StepUp</a><a href="admin/index.php">Admin</a><a href="#" onclick="resetData();return false">Reset demo data</a></div><p>StepUp · Move your own way.</p></footer>
+</main>
+<script src="js/app.js"></script>
+<script>
+header('Home');
+$('#heroimg').innerHTML = shoeArt(D.shoes.find(s => s.brand === 'Nike') || D.shoes[0]);
+let cat = 'All';
+function draw() {
+  const l = D.shoes.filter(s => cat === 'All' || s.cat === cat);
+  $('#feat').innerHTML = l.map(prodCard).join('') || '<p class="mut">No shoes in this category yet.</p>';
+  $('#cats').innerHTML = ['All', 'Running', 'Casual', 'Formal', 'Trail'].map(c => `<button class="chip ${c === cat ? 'on' : ''}" onclick="cat='${c}';draw()">${c === 'All' ? 'All shoes' : c === 'Casual' ? 'Lifestyle' : c}</button>`).join('');
+}
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout · StepUp Shoes</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="hdr"></div>
+<main class="wrap"><h1 class="pg">Checkout</h1><div id="st"></div><div id="app"></div></main>
+<script src="js/app.js"></script>
+<script>
+header('Shoes'); $('#st').innerHTML = steps(2);
+const COURIERS = [['JNE Reguler', 'Estimated 2–3 days', 18000], ['SiCepat BEST', 'Estimated 1–2 days', 26000], ['J&T Express', 'Estimated 2–4 days', 16000]];
+const u = me();
+if (!D.cart.length) location.replace('cart.html');
+else if (!u) { alert('Please register or login before checkout.'); location.replace('register.html?next=checkout.html'); }
+else {
+  let ci = 0;
+  $('#app').innerHTML = `<div class="two w"><form class="card" id="f" novalidate><h3 class="mb">Shipping information</h3>
+    <div class="row2"><div><label for="rn">Recipient name</label><input class="f" id="rn" value="${u.name}"><div class="err" id="e_rn"></div></div>
+    <div><label for="rp">Phone</label><input class="f" id="rp" value="${u.phone}"><div class="err" id="e_rp"></div></div></div>
+    <div class="mb"><label for="ra">Shipping address</label><textarea class="f" id="ra" style="min-height:100px">${u.address}</textarea><div class="err" id="e_ra"></div></div>
+    <h3 class="mb" style="margin-top:24px">Courier</h3><div id="cr"></div></form>
+  <aside class="card sum"><h3 class="mb">Order summary</h3><div id="sm"></div></aside></div>`;
+  function draw() {
+    $('#cr').innerHTML = COURIERS.map((c, i) => `<div class="opt ${i === ci ? 'on' : ''}" role="radio" aria-checked="${i === ci}" tabindex="0" onclick="pickc(${i})"><i></i><div><b>${c[0]}</b><small>${c[1]}</small></div><b>${rp(c[2])}</b></div>`).join('');
+    const sub = cartSub(), ship = COURIERS[ci][2];
+    $('#sm').innerHTML = D.cart.map(c => { const s = shoeBy(c.sid); return `<div class="pi s mb"><div class="t">${shoeArt(s)}</div><div style="flex:1"><b>${s.name}</b><div class="mut">Size ${c.size} · Qty ${c.qty}</div></div><b>${rp(s.price * c.qty)}</b></div>`; }).join('') +
+      `<div class="ln"><span>Subtotal</span><b>${rp(sub)}</b></div><div class="ln"><span>Shipping (${COURIERS[ci][0]})</span><b>${rp(ship)}</b></div>
+       <div class="tot"><span>Total</span><span>${rp(sub + ship)}</span></div><button class="btn pri full" id="go" style="padding:16px">Continue to Payment</button>`;
+    $('#go').onclick = go;
+  }
+  function go() {
+    const v = { rn: $('#rn').value.trim(), rp: $('#rp').value.trim(), ra: $('#ra').value.trim() };
+    const err = { rn: v.rn ? '' : 'Recipient name is required', rp: /^\d{10,13}$/.test(v.rp.replace(/[\s-]/g, '')) ? '' : 'Phone must be 10–13 digits', ra: v.ra ? '' : 'Shipping address is required' };
+    let bad = false;
+    for (const k in err) { $('#e_' + k).textContent = err[k]; $('#' + k).classList.toggle('bad', !!err[k]); if (err[k]) bad = true; }
+    if (bad) return;
+    const total = cartSub() + COURIERS[ci][2];
+    let o = D.orders.find(x => x.id == D.cur && x.open);
+    const data = { cid: u.id, cname: v.rn, date: DATE(), total, status: 'Pending', open: true, method: '', courier: COURIERS[ci][0], items: D.cart.map(c => ({ ...c })), address: v.ra };
+    if (o) Object.assign(o, data); else { o = { id: nextId(D.orders, 142), ...data }; D.orders.unshift(o); D.cur = o.id; }
+    save(); location.href = 'payment.html?order=' + o.id;
+  }
+  window.pickc = i => { ci = i; draw(); }; draw();
+}
+</script>
+</body>
+</html>

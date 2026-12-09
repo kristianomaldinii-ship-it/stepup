@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shoes · StepUp Shoes</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="hdr"></div>
+<main class="wrap" id="app"></main>
+<script src="js/app.js"></script>
+<script>
+header('Shoes');
+const P = new URLSearchParams(location.search);
+const SIZES = [39, 40, 41, 42, 43, 44];
+const brands = [...new Set(D.shoes.map(s => s.brand))];
+P.get('id') ? detail(P.get('id')) : list();
+
+/* ---------- Search Shoes ---------- */
+function list() {
+  let size = null;
+  const q = P.get('q') || '', b = P.get('brand'), requestedCategory = P.get('category');
+  const category = requestedCategory === 'Boots' ? 'Trail' : requestedCategory;
+  $('#app').innerHTML = `
+  <form class="sbar" id="sf"><input id="q" value="${q.replace(/"/g, '&quot;')}" placeholder="Search shoes, brands…" aria-label="Search"><button class="btn pri" style="padding:14px 32px">Search</button></form>
+  <div class="lay">
+    <aside class="card"><h3 class="mb">Filters</h3>
+      <label>Brand</label>${brands.map(x => `<label class="ck"><input type="checkbox" class="bk" value="${x}" ${!b || b === x ? 'checked' : ''}>${x}</label>`).join('')}
+      <label style="margin-top:18px">Size (EU)</label><div class="sz" id="sz">${SIZES.map(s => `<button type="button" data-s="${s}">${s}</button>`).join('')}</div>
+      <label>Price range (Rp)</label>
+      <div class="row2" style="margin-bottom:18px"><input class="f" id="pmin" type="number" min="0" value="400000" aria-label="Minimum price"><input class="f" id="pmax" type="number" min="0" value="6000000" aria-label="Maximum price"></div>
+      <button class="btn pri full" id="go">Search Shoes</button></aside>
+    <section><div class="sec" style="margin-top:0"><h2 id="cnt"></h2>
+      <select class="f" id="sort" style="width:auto" aria-label="Sort"><option value="pop">Sort: Popular</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select></div>
+      <div class="grid g3" id="res"></div></section>
+  </div>`;
+  function run() {
+    const t = $('#q').value.trim().toLowerCase();
+    const bs = $$('.bk:checked').map(x => x.value), mn = +$('#pmin').value || 0, mx = +$('#pmax').value || 1e12;
+    let r = D.shoes.filter(s => bs.includes(s.brand) && s.price >= mn && s.price <= mx
+      && (!category || s.cat === category)
+      && (!size || (s.sizes || [40, 41, 42, 43, 44]).includes(size))
+      && (!t || [s.name, s.brand, s.cat, s.color].some(x => x.toLowerCase().includes(t))));
+    const so = $('#sort').value;
+    if (so === 'lo') r.sort((a, c) => a.price - c.price); if (so === 'hi') r.sort((a, c) => c.price - a.price);
+    $('#cnt').textContent = `${r.length} result${r.length === 1 ? '' : 's'}${t ? ` for “${$('#q').value.trim()}”` : ''}`;
+    $('#res').innerHTML = r.map(prodCard).join('') || '<p class="mut">No shoes match these filters. Try a wider price range or another size.</p>';
+  }
+  $('#sf').onsubmit = e => { e.preventDefault(); run(); };
+  $('#go').onclick = run; $('#sort').onchange = run;
+  $$('#sz button').forEach(x => x.onclick = () => { const v = +x.dataset.s; size = size === v ? null : v; $$('#sz button').forEach(y => y.classList.toggle('on', +y.dataset.s === size)); });
+  run();
+}
+
+/* ---------- Shoe Detail & Add to Cart ---------- */
+function detail(id) {
+  const s = shoeBy(id);
+  if (!s) { $('#app').innerHTML = '<h1 class="pg">Shoes not found</h1><a class="btn" href="shoes.html">Back to shoes</a>'; return; }
+  let col = s.color, size = s.stock ? s.size : null, qty = 1;
+  const av = s.sizes || [40, 41, 42, 43, 44];
+  $('#app').innerHTML = `<div class="crumb">Shoes › ${s.cat} › <b>${s.name}</b></div>
+  <div class="det"><div><div class="big" id="big"></div></div>
+  <div><small class="mut" style="font-weight:800;letter-spacing:.06em;text-transform:uppercase">${s.brand}</small><h1>${s.name}</h1><div class="price">${rp(s.price)}</div>
+    <span class="stk ${s.stock ? '' : 'no'}">${s.stock ? `In stock · ${s.stock} pairs left` : 'Shoes Unavailable'}</span>
+    <p class="mut" style="max-width:520px">${s.desc}</p>
+    <label>Color</label><div class="sw" id="sw"></div>
+    <label>Size (EU)</label><div class="sz" id="sz"></div>
+    <label>Quantity</label><div class="qty mb"><button id="mi" aria-label="Less">−</button><span id="qv">1</span><button id="pl" aria-label="More">+</button></div>
+    <div><button class="btn pri" id="add" style="padding:18px 0;width:calc(100% - 66px)" ${s.stock ? '' : 'disabled'}>Add to Cart</button> <button class="btn" id="wl" aria-label="Wishlist" style="padding:18px 20px;margin-left:6px">♡</button></div></div></div>`;
+  function draw() {
+    $('#big').innerHTML = shoeArt(s);
+    $('#sw').innerHTML = s.colors.map(c => `<button class="${c === col ? 'on' : ''}" style="background:${COLOR_SWATCH[c] || COL[c]}" onclick="pick('${c}')" aria-label="${c}"></button>`).join('');
+    $('#sz').innerHTML = SIZES.map(x => `<button class="${x === size ? 'on' : ''}" ${av.includes(x) && s.stock ? '' : 'disabled'} onclick="ps(${x})">${x}</button>`).join('');
+    $('#qv').textContent = qty;
+  }
+  window.pick = c => { col = c; draw(); }; window.ps = x => { size = x; draw(); };
+  $('#mi').onclick = () => { qty = Math.max(1, qty - 1); draw(); };
+  $('#pl').onclick = () => { qty = Math.min(s.stock || 1, qty + 1); draw(); };
+  $('#add').onclick = () => addCart(s.id, size, qty, col);
+  $('#wl').onclick = () => toast('Saved to wishlist');
+  draw();
+}
+</script>
+</body>
+</html>

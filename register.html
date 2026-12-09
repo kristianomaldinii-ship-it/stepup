@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Register · StepUp Shoes</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="auth">
+  <div class="l">
+    <a class="logo" href="index.html"><i><svg viewBox="0 0 32 24"><path d="M3 19h6v-6H3zm10 0h6V8h-6zm10 0h6V3h-6z"/></svg></i><span>STEPUP</span></a>
+    <div class="box" id="art"></div>
+    <div><h2>Every step starts<br>with the right shoes.</h2><p>Free account · Track every order · Fast checkout</p></div>
+  </div>
+  <div class="r">
+    <form id="f" novalidate>
+      <h1>Create your account</h1>
+      <p class="mut" style="margin:6px 0 22px">Register to add shoes to your cart and checkout.</p>
+      <div class="alert" id="al" hidden>Please fix the highlighted field and try again.</div>
+      <div class="row2">
+        <div><label for="name">Full name</label><input class="f" id="name" autocomplete="name"><div class="err" id="e_name"></div></div>
+        <div><label for="phone">Phone</label><input class="f" id="phone" inputmode="tel" autocomplete="tel"><div class="err" id="e_phone"></div></div>
+      </div>
+      <div class="mb"><label for="email">Email</label><input class="f" id="email" type="email" autocomplete="email"><div class="err" id="e_email"></div></div>
+      <div class="mb"><label for="addr">Address</label><textarea class="f" id="addr" style="min-height:110px"></textarea><div class="err" id="e_addr"></div></div>
+      <button class="btn pri full" style="padding:16px">Register Account</button>
+      <p class="mut" style="text-align:center;margin-top:18px">Already have an account? <a href="#" onclick="login();return false" style="color:var(--or);font-weight:800">Login</a></p>
+    </form>
+  </div>
+</div>
+<script src="js/app.js"></script>
+<script>
+$('#art').innerHTML = shoe('Black');
+$('#f').onsubmit = e => {
+  e.preventDefault();
+  const v = { name: $('#name').value.trim(), phone: $('#phone').value.trim(), email: $('#email').value.trim(), addr: $('#addr').value.trim() };
+  const digits = v.phone.replace(/[\s-]/g, '');
+  const err = {
+    name: v.name ? '' : 'Full name is required',
+    phone: /^\d{10,13}$/.test(digits) ? '' : 'Phone must be 10–13 digits',
+    email: !/^\S+@\S+\.\S+$/.test(v.email) ? 'Enter a valid email' : D.customers.some(c => c.email.toLowerCase() === v.email.toLowerCase()) ? 'Email is already registered' : '',
+    addr: v.addr ? '' : 'Address is required'
+  };
+  let bad = false;
+  for (const k in err) { $('#e_' + k).textContent = err[k]; $('#' + k).classList.toggle('bad', !!err[k]); if (err[k]) bad = true; }
+  $('#al').hidden = !bad;
+  if (bad) return;                       // NO -> retry
+  const c = { id: nextId(D.customers), name: v.name, address: v.addr, email: v.email, phone: v.phone };
+  D.customers.push(c); D.user = c.id; save();
+  location.href = new URLSearchParams(location.search).get('next') || 'index.html';
+};
+</script>
+</body>
+</html>
