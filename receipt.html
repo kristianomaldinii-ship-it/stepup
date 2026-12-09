@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E-Receipt · StepUp Shoes</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="hdr"></div>
+<main class="wrap" id="app"></main>
+<script src="js/app.js"></script>
+<script>
+header('Shoes');
+const oid = new URLSearchParams(location.search).get('order') || D.cur;
+const o = D.orders.find(x => x.id == oid);
+if (!o) { $('#app').innerHTML = '<h1 class="pg">Order not found</h1><a class="btn" href="shoes.html">Back to Shop</a>'; }
+else {
+  const c = D.customers.find(x => x.id == o.cid), name = c ? c.name : o.cname;
+  const sh = D.ships.find(x => x.oid == o.id) || { status: 'Waiting', tracking: '-', courier: o.courier, address: o.address || (c && c.address) || '-' };
+  const ok = ['Paid', 'Processing', 'Shipped', 'Completed'].includes(o.status);
+  const lv = { Waiting: 0, Packed: 1, Shipped: 2, Delivered: 3 }[sh.status] || 0;
+  const est = new Date(Date.now() + 3 * 864e5);
+  const T = [['Order confirmed', o.date], ['Packed by seller', ''], ['Shipped', ''], ['Delivered', 'Estimated ' + DATE(est)]];
+  const rows = o.items.map(i => ({ s: shoeBy(i.sid), ...i }));
+  const sub = rows.reduce((a, r) => a + r.qty * r.s.price, 0);
+  $('#app').innerHTML = `<div class="okh"><i>${ok ? '✓' : '…'}</i><div><h1>${ok ? 'Payment successful' : 'Order received'}</h1>
+    <div class="mut">Thank you, ${name.split(' ')[0]}! Your e-receipt ${c ? `has been sent to ${c.email}` : 'is ready'}.</div></div></div>
+    ${steps(4).replace('<b>4</b>', '<b>4</b>')}
+    <div class="two w"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center" class="mb"><h3>E-Receipt</h3><span class="st ${ok ? 'g' : 'y'}">Status: ${ok ? 'Successful' : o.status}</span></div>
+      <div class="row2"><div><span class="mut">Order ID</span><br><b>#ORD-${String(o.id).padStart(4, '0')}</b></div><div><span class="mut">Order date</span><br><b>${o.date}</b></div>
+      <div><span class="mut">Customer</span><br><b>${name}</b></div><div><span class="mut">Payment method</span><br><b>${o.method || '-'}</b></div></div>
+      <table><thead><tr><th>Shoes</th><th>Size</th><th>Qty</th><th>Price</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.s.name}</td><td>${r.size}</td><td>${r.qty}</td><td>${rp(r.qty * r.s.price)}</td></tr>`).join('')}
+      <tr><td colspan="3" class="mut">Shipping (${o.courier})</td><td>${rp(o.total - sub)}</td></tr></tbody></table>
+      <div style="display:flex;justify-content:space-between;font-size:22px;font-weight:800;border-top:2px solid var(--line);margin:8px 0 20px;padding-top:14px"><span>Total ${ok ? 'paid' : 'due'}</span><span>${rp(o.total)}</span></div>
+      <button class="btn dark" onclick="window.print()">Download Receipt</button> <a class="btn" href="shoes.html">Back to Shop</a></div>
+    <div class="card"><h3>Shipping &amp; tracking</h3><p class="mut" style="margin:4px 0 0">${sh.courier} · Tracking No. <b style="color:var(--ink)">${sh.tracking || 'Not yet assigned'}</b></p>
+      <ul class="tl">${T.map((t, i) => `<li class="${i <= lv ? 'd' : ''}"><b>${t[0]}</b><span class="mut">${i <= lv ? (i === 0 ? t[1] : 'Done') : (t[1] || 'Pending')}</span></li>`).join('')}</ul>
+      <div class="dv"><small>Deliver to</small>${sh.address}</div></div></div>`;
+}
+</script>
+</body>
+</html>
